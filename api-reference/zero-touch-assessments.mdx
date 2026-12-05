@@ -161,7 +161,19 @@ Returns the single-page result: who the vendor is, what turned up against its na
 </ResponseField>
 
 <ResponseField name="result.components" type="object[]">
-  One entry per component (`controls`, `financial_health`, `security`, `registration`, `people`), each with `status` (`scored`, `unavailable` or `disabled`), its own `score`, the `configured_weight` set for your organization, and the `weight` it carried.
+  One entry per component (`controls`, `financial_health`, `security`, `registration`, `people`), each with `status` (`scored`, `unavailable` or `disabled`), its own `score`, the `configured_weight` set for your organization, and the `weight` it carried. Under the `risk_domains` method there is no `controls` entry, and the vendor-fact components carry a `weight` of `0`.
+</ResponseField>
+
+<ResponseField name="result.scoring_method" type="string">
+  How `composite_score` was built: `composite` (controls weighted with the vendor-fact components) or `risk_domains` (each risk domain scored from its mapped controls, then averaged by domain weight). See [How the score is calculated](/user-guides/zero-touch-assessments#how-the-score-is-calculated).
+</ResponseField>
+
+<ResponseField name="result.risk_domains" type="object[]">
+  Under the `risk_domains` method, one entry per risk domain the run evaluated a control of, in your organization's order. Each carries `risk_domain_id`, `name`, `status` (`scored` or `unavailable`), its `score`, the domain's `configured_weight`, the `weight` (share of the overall, 0 to 1) it carried, `control_count`, `settled_count`, `not_settled_count`, `low_evidence`, and the band (`band_name`, `band_color`, `band_level_id`). Empty under `composite`.
+</ResponseField>
+
+<ResponseField name="result.unmapped_control_count" type="integer">
+  Under the `risk_domains` method, how many scorable controls mapped to no active risk domain and so counted toward no score. `0` under `composite`.
 </ResponseField>
 
 <ResponseField name="result.reputation" type="object | null">
@@ -257,6 +269,10 @@ Returns whether the module can run (`is_ready`), the `assessment_plan_id`, the c
 </ParamField>
 
 Changes what counts toward the score and where the score goes. Omitted fields keep their value. Returns the configuration. Needs `assessment:create:org`.
+
+<ParamField body="scoring_method" type="string">
+  `composite` (the default) or `risk_domains`. Under `risk_domains` the component switches and weights below are kept but ignored, and the overall score is the weighted average of your risk domains. Rescore a run to see it under the new method.
+</ParamField>
 
 <ParamField body="include_financial_health" type="boolean">
   Whether the Financial Health Score is a component.

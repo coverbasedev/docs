@@ -125,6 +125,10 @@ A section that produced nothing says so in place. That is not a failing grade;
 it means nothing public settled it, and its share of the score moved to the
 sections that did report.
 
+If your organization scores by risk domain, the score strip shows one tile per
+risk domain instead of the five components. See
+[How the score is calculated](#how-the-score-is-calculated).
+
 <Frame caption="The whole report, from the summary through the appendix and sources to Revisions, Activity and Notes.">
   <img src="/images/user-guides/zero-touch-result.png" alt="A full Zero Touch report: the summary, why a high tier, reputation by axis, corporate registration with a ruled out name match, people, security posture, financial health, control results by area, issues raised, what to ask the vendor for, an appendix of every control with two control sets scored 92 and 78, the sources grouped by kind, and the Revisions, Activity and Notes panels." />
 </Frame>
@@ -150,8 +154,13 @@ Read it in this order:
   <Step title="What turned up against the vendor's name">
     **Reputation** follows the risk tier. It gathers everything the run found said about the vendor into one place: adverse media on its leadership, open watchlist matches if your organization screens, and the reputation controls the run evaluated. See [Reading the reputational section](#reading-the-reputational-section) below.
   </Step>
-  <Step title="The composite, then what it is made of">
-    The headline number combines up to five independently-sourced components: the control evaluation, the vendor's Financial Health Score, its outside-in security rating, its corporate registration standing, and its leadership dossier. Each is scored 0-100 on its own before anything is combined.
+  <Step title="The headline score, then what it is made of">
+    How the headline number is built depends on your organization's scoring method:
+
+    - **Composite** (the default) combines up to five independently sourced components: the control evaluation, the vendor's Financial Health Score, its outside-in security rating, its corporate registration standing, and its leadership dossier. Each is scored 0-100 on its own before anything is combined.
+    - **By risk domain** scores each of your organization's risk domains from the controls mapped to it, then averages the domains by their weights. The tiles under the score are your risk domains, each with its own score, band and share of the overall.
+
+    [How the score is calculated](#how-the-score-is-calculated) walks through both with worked numbers.
   </Step>
   <Step title="Check which components resolved">
     **A component with no data is left out, never counted as zero.** A vendor with no filed financials has not failed the financial component. It has no financial component, and the remaining weights are redistributed across what did resolve. The card tells you both the weight it was configured with and the share it carried.
@@ -403,7 +412,7 @@ Every run carries a review status, shown on the result page and as a column in t
 | **Archived** | Out of the working set. Still readable by URL, and its trail is kept. |
 | **Failed** | The run stopped before it could score, or was canceled. Launch it again to retry. |
 
-A run is scored as soon as the engine finishes, before anyone approves it. Approval is a judgement about the result, not what produces it.
+A run is scored as soon as the engine finishes, before anyone approves it. Approval is a judgment about the result, not what produces it.
 
 <Note>
   Archiving does not overwrite an approval. The status answers "was this result accepted?"; archiving answers "is this still in my working set". They are different questions, and the trail records both.
@@ -419,7 +428,124 @@ Below the result, the **Activity** section is the same activity log that vendors
 
 This matters because a Zero Touch Score can be written onto a vendor's real risk score. If a number moved, the trail is what tells you whether the machine found something or a person corrected it.
 
-Escalating does **not** itself launch a full assessment. It records the judgement. Starting the assessment is a separate step, because it puts work in front of your team and your vendor.
+Escalating does **not** itself launch a full assessment. It records the judgment. Starting the assessment is a separate step, because it puts work in front of your team and your vendor.
+
+## How the score is calculated
+
+Every Zero Touch Score is 0-100, where higher is better. It is built in two stages: each control is scored first, and then the controls are rolled up by your organization's **scoring method**.
+
+### Each control first
+
+A run judges every control it evaluates as one of these outcomes:
+
+| Outcome | What it counts as |
+| --- | --- |
+| **Validated** | Full marks |
+| **Partially validated** | Part marks |
+| **Not validated** | Zero |
+| **Not enough information** | A neutral 50, and only ever as a drag (see below) |
+| **Not applicable** | Nothing. It is left out entirely |
+
+A control set can weight one control more heavily than another, and a control weighted zero is evaluated but never scored. Within any group of controls, the score is the weighted average of the settled ones.
+
+**Not enough information never helps a vendor.** Each control that came back unsettled counts at a neutral 50, which pulls a high score down toward the middle. It never pulls a low score up: a vendor that publishes nothing cannot score better than its settled controls earned. When fewer than half of a group's controls settled, its score carries a **Low evidence** label, because more of the number is the neutral assumption than evidence.
+
+For example, a group with eight settled controls averaging 75 and two unsettled ones scores 70: four-fifths of 75 plus one-fifth of 50.
+
+### Composite (the default)
+
+The settled controls become one **controls** component. Four vendor facts are scored alongside it, each 0-100 on its own: financial health, security rating, corporate registration and people. The headline is the weighted average of whichever components resolved for this vendor.
+
+The default weights are controls 60, financial health 20, security 20, registration 10 and people 10. They are relative, not percentages, and they are recalculated over the components that resolved. A vendor with no filed financials scores:
+
+| Component | Score | Weight |
+| --- | --- | --- |
+| Controls | 70 | 60 |
+| Financial health | none | left out |
+| Security | 80 | 20 |
+| Registration | 90 | 10 |
+| People | 60 | 10 |
+
+(70 × 60 + 80 × 20 + 90 × 10 + 60 × 10) ÷ 100 = **73**. The missing financial component is not counted as zero; its weight is simply not in the total.
+
+### By risk domain
+
+Choose this when you want a Zero Touch Score to read the same way as the rest of your risk program: by the risk domains your organization already defines under **Configuration** > **Risk Domains**.
+
+1. **Each risk domain is scored from the controls mapped to it, and nothing else.** The control rules above apply inside each domain, including the neutral rule and the low-evidence label. A domain whose controls all came back unsettled scores a neutral 50, marked low evidence. A domain whose controls were all not applicable has no score.
+2. **The overall score is the weighted average of the scored domains**, using each risk domain's weight. Once any scored domain has a weight, only weighted domains count toward the overall. If no domain has a weight, every scored domain counts equally. This is the same rule the inherent risk questionnaire uses, so a domain weight means one thing everywhere.
+
+For example, with Cybersecurity weighted 3, Compliance weighted 1 and Reputational unweighted:
+
+| Risk domain | Controls in the run | Domain score | Share of overall |
+| --- | --- | --- | --- |
+| Cybersecurity | 6 validated, 2 not validated, 2 not enough information | 70 | 75% |
+| Compliance | 2 validated, 2 not validated | 50 | 25% |
+| Reputational | 3 validated | 100 | 0%, because it has no weight while others do |
+
+(70 × 3 + 50 × 1) ÷ 4 = **65**.
+
+Under this method the four vendor facts carry **no weight of their own**. The report still shows them for context, but the controls that read financial filings, security posture, registry standing and leadership already count inside their risk domain. Counting the same fact twice, once as a control and once as a component, is what this method removes.
+
+A control that maps to no risk domain is still evaluated and still shown in the report, but it counts toward no domain and so toward no score. The report's footer says how many controls that was.
+
+### The band
+
+Whichever method you use, the headline score is placed on your organization's risk scale and shows that level's name and color. Under the risk domain method each domain tile gets its own band the same way. A higher Zero Touch Score is a lower risk, so a strong vendor lands on your lowest risk level.
+
+## How risk domains show up
+
+Under the risk domain method, a control belongs to the risk domain its **section** is mapped to or, if its section is mapped to none, the one its **control set** is mapped to. You map both on each domain's page: open **Configuration** > **Risk Domains**, open a domain, and choose its control sets and sections. A risk domain that you archive stops counting, and controls mapped to it are treated as unmapped.
+
+When your organization adds the shipped Zero Touch templates, each section is tagged with one of the default risk domains if your organization still has a domain of that exact name:
+
+| Template sections | Default risk domain |
+| --- | --- |
+| Security, technical operations, personnel, physical security, privacy | Cybersecurity |
+| Financial health | Financial |
+| Compliance, regulatory, licensing | Compliance |
+| Reputation, ethics, ESG | Reputational |
+
+Sections such as company and identity, resilience, third parties, health and safety and AI governance are left untagged, because none of the default domains clearly owns them. If you renamed or removed a default domain, the matching sections are left untagged rather than guessed at. Give the untagged sections a domain yourself, or their controls count nowhere.
+
+**Settings** show you what a run will be scored on before you launch one. Under **Scoring**, set **How the score is built** to **By risk domain** and the panel lists:
+
+- Each of your risk domains, how many eligible controls feed it, and its weight. A domain that no eligible control feeds is listed as **No controls**, so you can see a domain a run can never score.
+- A warning listing every section whose controls reach no risk domain, and how many controls each holds. It links to **Risk Domains**, where you map them.
+
+**On a result**, the score strip shows the overall score and one tile per risk domain the run scored. Each tile shows the domain's score, its band, its share of the overall and, when it applies, the **Low evidence** label. When no mapped control settled, the run shows **No overall score for this run** rather than a number.
+
+<Note>
+  Changing the scoring method changes how runs are scored from then on, not what they evaluate. A finished run keeps the score it was given until you **Reassess** it, which recomputes the score under the method your organization has now without re-running the controls. The same applies after you change a domain's weight or mapping.
+</Note>
+
+## Running for services as well as vendors
+
+A run is about a **vendor**: it researches the company, profiles it and evaluates its controls. You can also launch it for one or more of that vendor's **services**, so that what you decide about the run lands on those services rather than the vendor as a whole.
+
+| | Vendor-wide run | Run for services |
+| --- | --- | --- |
+| What is researched and evaluated | The vendor | The same: the vendor's public evidence and profile |
+| Where an approval's status and inherent risk level land | The vendor | Each service on the run |
+| Where the next assessment date lands | The vendor | Each service on the run |
+| A **Service** score target | Writes nothing, and says why on the result | Writes the score onto each service on the run |
+| Escalating to a full assessment | The full assessment covers the vendor | The full assessment carries the same services |
+
+The dashboard's launch wizard runs vendor-wide. To launch for services, pass `service_ids` with a single launch from the API or MCP (see [Launch runs](#launch-runs)). Bulk launches are always vendor-wide.
+
+Services do not change the evidence, so two runs on the same vendor, one vendor-wide and one for a service, score the same controls against the same public record.
+
+## How the vendor profile is used
+
+Every run starts by researching the company behind the vendor from its website and public sources. The result is the **vendor profile** at the top of the report, and it does three jobs:
+
+- **It tells you who the vendor is.** What it sells, the industry, a typical use, the products and services it names publicly, and where it is headquartered. The services listed here are the vendor's own products as public sources name them. They are not your organization's service records.
+- **It decides which controls apply.** The profile records whether the vendor supplies technology, holds your customers' data, handles regulated data, provides a regulated service, and what kind of entity it is. A control is ruled not applicable only on an explicit "no". If the profile could not tell, the control stays in scope, so a vendor nobody could profile is assessed in full rather than waved through.
+- **It disambiguates registry matches.** The industry, use case and named products help the run pick the right company in corporate registers when several share a name.
+
+The profile also carries the **risk tier**, which is informational unless your organization writes it onto vendor inherent risk.
+
+There is no separate profile for a service. A run for services uses the vendor's profile, because public evidence is published by the company, not per service. If the profile is wrong, correct it with **Actions** > **Revise assessment**; applying the change saves a new version of the result.
 
 ## Where the score goes
 
@@ -439,10 +565,11 @@ Only the axis you choose is written, so a Zero Touch run can never overwrite an 
 
 ## Tuning what feeds the score
 
-Also under **Scoring**: which signals count, and how heavily.
+Also under **Scoring**: how the score is built, which signals count, and how heavily.
 
-- Toggle the financial health, security, corporate registration and people components on or off for your organization.
-- Set relative weights. They are not percentages. They are renormalised over whichever components resolve for a given vendor, which is why a vendor missing one component still scores out of a full 100.
+- **How the score is built** picks the method: **Composite** or **By risk domain**. See [How the score is calculated](#how-the-score-is-calculated).
+- Under **Composite**, toggle the financial health, security, corporate registration and people components on or off for your organization, and set their relative weights. They are not percentages. They are recalculated over whichever components resolve for a given vendor, which is why a vendor missing one component still scores out of a full 100.
+- Under **By risk domain**, there are no component weights to set. The panel shows each risk domain's weight and control count, and the weights are edited on the risk domains themselves.
 
 Two of the components are derived rather than read from an existing score, and behave differently:
 
@@ -574,7 +701,7 @@ A run evaluates every control set marked Zero Touch eligible. To make one of you
 | Add shipped templates as eligible control sets | `mutate(entity="zero_touch", action="add_templates")` | [`POST /v1/zero-touch-assessments/library`](/api-reference/zero-touch-assessments#add-templates-from-the-library) |
 | Point future runs at one shipped template | `mutate(entity="zero_touch", action="set_template")` | [`POST /v1/zero-touch-assessments/template`](/api-reference/zero-touch-assessments#list-and-choose-templates) |
 | Read the eligible control sets and the scoring configuration | `query_assessments(kind="zero_touch_config")` | [`GET /v1/zero-touch-assessments/config`](/api-reference/zero-touch-assessments#read-and-set-the-scoring-configuration) |
-| Change components, weights, the score target or the automated review | `mutate(entity="zero_touch", action="configure")` | [`PUT /v1/zero-touch-assessments/config`](/api-reference/zero-touch-assessments#read-and-set-the-scoring-configuration) |
+| Change the scoring method, components, weights, the score target or the automated review | `mutate(entity="zero_touch", action="configure")` | [`PUT /v1/zero-touch-assessments/config`](/api-reference/zero-touch-assessments#read-and-set-the-scoring-configuration) |
 
 `set_template` refuses when your organization runs an eligible control set of its own. In that case, change eligibility on your control sets instead.
 
@@ -660,6 +787,20 @@ A rerun updates the vendor's shared research but not the run's score. To replay 
   </Accordion>
 </AccordionGroup>
 
+## Troubleshooting
+
+| What you see | Cause | Fix |
+| --- | --- | --- |
+| A vendor with strong controls scores lower than expected | Several controls came back **Not enough information**, and each counts at a neutral 50. | Expected. Add evidence the vendor has already shared, or escalate to a full assessment to settle those controls. |
+| A score or a risk domain carries **Low evidence** | Fewer than half of its controls settled. | Read it as a weak signal. The controls marked not enough information are the questions to ask the vendor. |
+| A risk domain is missing from a result | The run evaluated none of that domain's controls, or every one was not applicable. | Check the domain's control count under **Scoring**. Map a section of an eligible control set to the domain if it shows **No controls**. |
+| A result says **No overall score for this run** | No control mapped to a risk domain settled or came back not enough information. | Map the eligible sections to risk domains, then **Reassess** the run. |
+| A risk domain shows a score but 0% of the overall | Another scored domain has a weight and this one has none. | Give the domain a weight, or clear every weight to count all domains equally. |
+| The footer says controls were left out of the score | Their section and control set are mapped to no active risk domain. | Map them on the risk domain's page. The **Scoring** panel lists every unmapped section. |
+| A **Service** score target wrote nothing | The run was vendor-wide. | Launch the run for the services from the API or MCP with `service_ids`. |
+| Financial, security, registration or people show a score but do not move the overall | Your organization scores by risk domain, where these vendor facts carry no weight. | Expected. Their controls count inside their risk domain. Switch to **Composite** if you want them weighted as components. |
+| Controls you expected were marked not applicable | The vendor profile says the vendor does not supply technology, hold customer data or provide a regulated service. | Correct the profile with **Actions** > **Revise assessment**. |
+
 ## Related
 
 <CardGroup cols={2}>
@@ -674,5 +815,8 @@ A rerun updates the vendor's shared research but not the run's score. To replay 
   </Card>
   <Card title="People intelligence guide" icon="users" href="/user-guides/people-intelligence">
     The leadership dossier and adverse-media screening behind the people component.
+  </Card>
+  <Card title="Risk methodology" icon="scale-balanced" href="/user-guides/risk-methodology">
+    Risk domain weights, which the risk domain method shares with the inherent risk questionnaire.
   </Card>
 </CardGroup>
