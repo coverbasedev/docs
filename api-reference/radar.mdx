@@ -1226,7 +1226,7 @@ Creates or replaces your Black Kite portfolio monitor and returns the same body 
 
 ## Detector object
 
-`GET /v1/radar/detectors/{detector_id}` and the detector write routes return the fields of a [listed detector](#list-detectors) plus `instructions`, `detector_type`, `detector_config`, `library_slug`, `default_reviewer_user_ids`, `default_reviewer_group_ids`, `vendor_tag_filters`, `risk_domain_ids`, `risk_impact_config`, and `outreach_config`.
+`GET /v1/radar/detectors/{detector_id}` and the detector write routes return the fields of a [listed detector](#list-detectors) plus `instructions`, `detector_type`, `detector_config`, `library_slug`, `default_reviewer_user_ids`, `default_reviewer_group_ids`, `vendor_tag_filters`, `inherent_risk_level_ids`, `risk_domain_ids`, `risk_impact_config`, and `outreach_config`.
 
 ## Create a detector
 
@@ -1296,6 +1296,10 @@ Returns `201 Created` with the [detector object](#detector-object). A standard d
   Tag groups. A vendor matches when it has every tag in any one group.
 </ParamField>
 
+<ParamField body="inherent_risk_level_ids" type="string[]">
+  Inherent risk scale level IDs. A vendor matches when its own inherent risk level, or one of its services' levels, is listed. Combined with the tag groups using OR. Returns `400 invalid_inherent_risk_level_ids` for an ID that is not a live level on your risk scale.
+</ParamField>
+
 <ParamField body="included_vendor_ids" type="string[]">
   Vendors the detector always monitors.
 </ParamField>
@@ -1363,7 +1367,7 @@ Changes the fields you send and returns the [detector object](#detector-object).
   `GET /v1/radar/vendors/{vendor_id}/detectors`
 </ParamField>
 
-Lists the detectors that monitor one vendor, by their tag, include, and exclude rules, with the fields of a [listed detector](#list-detectors). Pass `include_disabled=true` to also list detectors that are off. Pages with `limit` and `offset`. Returns `404 vendor_not_found` for an unknown vendor.
+Lists the detectors that monitor one vendor, by their tag, inherent risk level, include, and exclude rules, with the fields of a [listed detector](#list-detectors). Pass `include_disabled=true` to also list detectors that are off. Pages with `limit` and `offset`. Returns `404 vendor_not_found` for an unknown vendor.
 
 ## Suggest risk domains
 
