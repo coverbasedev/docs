@@ -40,7 +40,7 @@ The mistake people make most often is reading progress as a result. "12 of 12 co
 
 ## Connecting an application
 
-Inspect needs two things from an application: a way to sign in, and a **Platform** so it knows which documentation and API catalog to plan from. There are two routes in.
+Use the sign-in method for the application tenant you want to inspect. Inspect identifies the platform from the application’s domain. For access requirements and a worked example, see [Adding an application](/inspect/adding-an-application).
 
 <Tabs>
   <Tab title="Through an identity provider">
@@ -48,9 +48,9 @@ Inspect needs two things from an application: a way to sign in, and a **Platform
 
     <Steps>
       <Step title="Okta">
-        **Connect Okta** walks through **App details** (your Okta org URL and the Client ID of an API Services app you create for Coverbase Inspect), **Configure the Okta connection** (add the Coverbase JWKS URL as the app's public key, grant a Read-only Administrator role for inventory, and grant the Organization Administrator and Application Administrator roles that let Coverbase create the inspection identity), then **Choose applications to add**.
+        **Connect Okta** walks through **App details** (your Okta org URL and the Client ID of an API Services app you create for Coverbase Inspect), **Configure the Okta connection** (add the Coverbase JWKS URL as the app's public key, grant a Read-only Administrator role for inventory, and, for Coverbase-managed provisioning, grant the Organization Administrator and Application Administrator roles that let Coverbase create the inspection identity), then **Choose applications to add**.
 
-        Run **Sync from Okta** to pull users, applications and assignments. When you add applications, tick the approval box: Coverbase provisions a dedicated read-only inspection identity in Okta and assigns it only the applications you selected. Afterwards, **Sign in to Okta** under **Okta sign-in** so the identity has a live session. Its status reads **Not signed in**, **Sign-in started**, **Signed in**, **Sign-in expired** or **Sign-in failed**.
+        Run **Sync from Okta** to pull users, applications and assignments. With Coverbase-managed provisioning, approve the applications to which Coverbase may assign the inspection identity. If IT provides the identity, choose **IT-managed**, have IT assign the application, and save the dedicated user’s credentials in Inspect. Afterwards, **Sign in to Okta** under **Okta sign-in** so the identity has a live session. Its status reads **Not signed in**, **Sign-in started**, **Signed in**, **Sign-in expired** or **Sign-in failed**.
       </Step>
       <Step title="Microsoft Entra">
         **Connect Microsoft Entra** follows the same shape: **App details** for an application you register in your tenant, **Configure the Entra connection** to verify the Graph permissions, **Sync and select applications**, then **Prepare applications for inspection**. An Entra application without SAML or OIDC single sign-on shows as **Blocked** in the applications list, because Inspect has no way to sign in to it.
@@ -61,11 +61,7 @@ Inspect needs two things from an application: a way to sign in, and a **Platform
     </Steps>
   </Tab>
   <Tab title="Directly">
-    On **Applications**, click **Add Applications**. Choose a **Sign-in method**: **URL + password** for a custom application with its own login page, or **Google OAuth** for one behind Google sign-in. Fill in **Application name**, the **Login URL** (or **Application / SSO URL** for Google), and the **Platform**.
-
-    <Warning>
-      An application with **No platform** can be signed in to but never planned, so no control set can run against it. Choose the platform when you add the application. The **Directory platform** field in the application drawer can be changed later, but the drawer reminds you to **Rebuild attribution** on **Accounts** afterwards.
-    </Warning>
+    On **Applications**, click **Add Applications → URL and credentials**. Choose a **Sign-in method**: **URL + password** for a custom application with its own login page, or **Google OAuth** for one behind Google sign-in. Fill in **Application name** and the **Login URL** (or **Application / SSO URL** for Google). Use the application's own address so Inspect can recognize its platform or create one for a new domain. If Inspect cannot identify the application from the URL, check the address with the application owner.
   </Tab>
 </Tabs>
 
@@ -107,7 +103,7 @@ Click a row to open the drawer. **Summary** holds the login URL, status and a **
     Evaluate needs a scale with an active level on the control set. Without one the launch is refused with **None of the selected controls can be evaluated. Apply a scale with an active level, or choose Explore.**
   </Step>
   <Step title="Decide on browser evidence">
-    **Browser evidence** lets Inspect sign in and read pages when the documentation points there. Leave it off and only API methods run; the panel tells you how many controls that holds back (**Allowing browser evidence releases N controls**).
+    **Browser evidence** lets Inspect sign in and read pages. When no guide identifies the setting, Inspect can search the menus the account can open. Leave it off and only API methods run; the panel tells you how many controls that holds back (**Allowing browser evidence releases N controls**).
   </Step>
   <Step title="Get the plans ready">
     Every control needs a **plan**: what evidence to collect and how. The list groups controls into **Ready**, **Preparing**, **Not prepared** and **Blocked**. Click **Prepare Plans** for the unprepared ones and wait; a blocker names what is missing (no platform, API origin or credentials not configured, plan preparation failed). **Recheck readiness** re-reads the configuration after you fix something.
@@ -356,7 +352,7 @@ An API key cannot archive, restore or delete an application, archive or restore 
 | **Inspect** is missing from the left navigation | The module is not enabled for your organization, or your role has no integration access. |
 | **Setup access is required** on the Applications tab | You can see Inspect but cannot connect a source. Ask an administrator with Inspect or External Integrations access. |
 | An application is **Blocked** | Inspect has no supported way to sign in. For Entra, SAML or OIDC single sign-on is not configured on that application. Hover the badge for the provider's reason. |
-| **This application has no platform, so Inspect has nothing to prepare plans from** | The application was added without a **Platform**. Set one in the drawer, then **Prepare Plans**. |
+| **This application has no platform, so Inspect has nothing to prepare plans from** | Inspect needs a platform match before planning. Check that the sign-in address belongs to the application. If the match remains unresolved, send the address to your Coverbase contact. Once it is matched, choose **Prepare Plans**. |
 | **Needs API evidence, which Inspect can't collect yet** | The control's plan only has an API method Inspect cannot run here. Remove the control from the set, or configure **API Settings** on the application. |
 | Controls end **Not planned** | They had no plan when you launched. Prepare their plans and **Rerun** them. |
 | Observations read **Sign-in needed** | The stored session expired. For Okta, **Sign in again** under **Okta sign-in**; for a direct application, check the saved credentials. Then **Retry** the control. |
