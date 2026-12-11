@@ -23,8 +23,15 @@ If you are new to Inspect, start with the [Inspect overview](/inspect/index).
 
 | Method | What to prepare | What you can review |
 | --- | --- | --- |
-| Browser | A dedicated account that can sign in and view the required pages. If the application sends users to an Okta or Microsoft Entra sign-in screen, the identity administrator must assign the application to the inspection account there. If access requires a company laptop, VPN, or approval on someone's phone, ask your identity team whether a Coverbase-hosted browser can complete sign-in. | Records visible to that account, with screenshots or replay when available. Inspect can search visible menus and settings even when there is no vendor guide. |
+| Browser | A dedicated account that can sign in from Coverbase’s hosted browser and view the required pages. If the application redirects to Okta or Microsoft Entra, follow the single sign-on checks below. | Records visible to that account, with screenshots or replay when available. Inspect can search visible menus and settings even when there is no vendor guide. |
 | API | Documentation for the operations that return the requested records, a supported sign-in method for the API, and credentials with permission to read those operations in the intended tenant. | Records returned by those operations. An endpoint that lists administrators, for example, may expose roles but omit each administrator's last sign-in. |
+
+### Before scheduling a single sign-on setup
+
+- **Application access.** The identity administrator assigns the application to the dedicated account in Okta or Microsoft Entra. The application owner checks that the account can open the pages Inspect needs, such as the list of administrators and their roles.
+- **Browser access.** Ask your identity team whether either the sign-in page or the application requires a company VPN, a managed laptop, or approval on someone’s phone. Inspect signs in from a Coverbase-hosted browser and needs to complete later runs unattended.
+- **Okta network restrictions.** If Okta allows sign-in only from approved IP addresses, give [Coverbase Support](/security/support-and-slas) the application name, sign-in address, and network rule before scheduling. Ask whether a fixed source IP is available for initial sign-in and later runs. If Coverbase confirms one, have security approve it and the Okta administrator allow it for this account. Test by opening the application from Inspect.
+- **Who enrolls the account.** For an IT-managed account, bring the person who can sign in as that account and the Coverbase user who can update integrations, or have them complete enrollment together beforehand. Okta must allow **Google Authenticator** for this account. Entra must allow a third-party authenticator app. With Inspect-managed Okta provisioning, Inspect enrolls the Okta factor automatically.
 
 ## Set up your first inspection
 
@@ -32,7 +39,15 @@ If you are new to Inspect, start with the [Inspect overview](/inspect/index).
   <Step title="Add the application and configure access">
     Open **Inspect → Applications → Add Applications**. For an application with its own password screen, choose **URL and credentials**, select **URL + password**, and enter its name and sign-in address. Inspect uses the address to identify the platform. If it cannot distinguish the application, use the application's own URL rather than the shared sign-in portal.
 
-    Open the application and save the dedicated user's credentials under **Factors → Sign-in credentials**. If the application requires authenticator codes, enroll the dedicated account and save the setup key under **One-time-code factors**. For an application assigned through a connected identity provider, add it from that provider's synced list. Configure supported API credentials separately under **API Settings**. Enter secrets directly in Inspect.
+    For a direct password login, open the application and save the dedicated user's credentials under **Factors → Sign-in credentials**. For single sign-on, add the application from the connected provider's synced list.
+
+    For an IT-managed account, open the provider under **Configuration → Inspect** and choose **IT-managed**. Enter the dedicated account’s **Okta Username** or, for Entra, its **User principal name**. Enter the **Password** and select **Set up credentials**.
+
+    The account holder starts authenticator enrollment in Okta or Entra. The Coverbase user saves the provider’s setup key in Inspect, then the account holder enters the code Inspect displays back in Okta or Entra.
+
+    If the application itself asks for an authenticator code, the application owner starts enrollment in the application. The Coverbase user saves that setup key under **Factors → One-time-code factors** on the application. The application owner enters the displayed code back in the application.
+
+    You can configure a supported API separately under **API Settings** while browser access is being arranged. Enter secrets directly in Inspect.
   </Step>
   <Step title="Choose your controls">
     In **Inspect → Inspections → New Inspection**, select the application and control set. Choose **Explore** to collect records or **Evaluate** to assess them against the controls. Enable **Browser evidence** if the account will read pages in the application.
