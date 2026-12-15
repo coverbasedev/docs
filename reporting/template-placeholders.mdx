@@ -233,6 +233,29 @@ Use a placeholder rather than the agent for anything that is a stored value. The
 
 Output is rendered as Word content, honoring `**bold**`, `*italic*`, `***bold italic***`, `==highlight==`, and bulleted and numbered lists. Headings and markdown tables are not rendered. See [AI-written sections](/reporting/assessment-report-templates#ai-written-sections) for the full behavior, including timeout and failure markers.
 
+## Ratings
+
+The rating placeholders grade control effectiveness from the outcome of each control in the assessment. A Zero Touch assessment rates the twelve third-party risk domains. Any other assessment rates each of its control sections. Symbols, labels, and thresholds follow your organization's [rating scale](/reporting/assessment-report-templates#rating-scale).
+
+| Placeholder | Value |
+| ----------- | ----- |
+| `{{assessment::overall rating}}` | The overall rating's symbol, for example `B` |
+| `{{assessment::overall rating::label}}` | The overall rating's label, for example `Generally Adequate` |
+| `{{assessment::domain ratings}}` | Bulleted list of every domain as `Domain: symbol (label)` |
+| `{{assessment::domain rating::<domain>}}` | One domain's rating as `symbol (label)`, for example `{{assessment::domain rating::Privacy}}` renders `B (Generally Adequate)` |
+
+`<domain>` is one of the twelve third-party risk domains (Information Security, Business Continuity, Financial Viability, Country Risk, Subcontractor, Regulatory / Compliance, Privacy, Physical Security, Human Resources, Incident Reporting, Insurance, Health & Safety) or the name of a control section in the assessment.
+
+## Charts
+
+`{{chart::<name>}}` is replaced with an image drawn for the assessment. Put a chart placeholder in a paragraph or table cell of its own.
+
+| Placeholder | Value |
+| ----------- | ----- |
+| `{{chart::domain rating ring}}` | The control domain rating ring: one segment per rated domain, colored by its rating, with the overall rating in the center |
+
+The ring is 3.4 inches wide, or narrower when its table cell is narrower. Segments run clockwise from the top in the order the assessment rates its domains. Colors, symbols, labels, and what the center shows come from your organization's [rating scale](/reporting/assessment-report-templates#rating-scale).
+
 ## Custom field formatting
 
 Custom fields render according to their configured type.
@@ -260,6 +283,10 @@ Custom fields render according to their configured type.
 
   <Accordion title="I need the risk rating that came out of this assessment" icon="gauge">
     `{{assessment::residual risk}}` for the outcome, `{{assessment::inherent risk}}` for the starting point, `{{assessment::assessment score}}` for the numeric score.
+  </Accordion>
+
+  <Accordion title="I need a control effectiveness rating or the rating ring" icon="chart-pie">
+    `{{assessment::overall rating}}` for the overall symbol, `{{assessment::overall rating::label}}` for its label, `{{assessment::domain ratings}}` for every domain, and `{{chart::domain rating ring}}` for the ring. To change the symbols, labels, or colors, edit your [rating scale](/reporting/assessment-report-templates#rating-scale).
   </Accordion>
 
   <Accordion title="I need a table of the issues we raised" icon="table-list">

@@ -1,6 +1,6 @@
 ---
 title: "Custom Word report templates"
-description: "Build a .docx assessment report template: placeholder syntax, AI-written sections, repeating findings tables, signature anchors, and the rules that govern substitution."
+description: "Build a .docx assessment report template: placeholder syntax, AI-written sections, repeating findings tables, signature anchors, the rating scale, and the rules that govern substitution."
 icon: "file-word"
 ---
 
@@ -203,6 +203,48 @@ Two things to know about how they are handled:
 - **Signature anchors are recorded at generation time.** Only `/sn1/` through `/sn5/` are scanned for and stored on the generated report. The other tab anchors are read from the document when the signature request is created, so they do not need to be recorded earlier.
 - **A missing anchor blocks sending.** Creating a signature request fails if a signer is assigned an anchor that is not present in the document. If you add a third signer, add `/sn3/` to the template first.
 - **The number ties a tab to a signer.** `/sn2/` creates the second signer, and `/title2/` or `/date_signed2/` place that signer's tabs. A tab anchor numbered for a signer with no matching `/snN/` in the document is ignored.
+
+## Rating scale
+
+The rating scale controls how your reports grade control effectiveness. It applies to `{{chart::domain rating ring}}`, `{{assessment::overall rating}}`, `{{assessment::domain ratings}}`, and `{{assessment::domain rating::<domain>}}`. Until you change it, every report uses the default scale.
+
+### How ratings are calculated
+
+Each domain gets one of five tiers from the outcome of its concluded controls. A concluded control is one the assessment validated, partially validated, or raised an open issue on.
+
+| Tier | Default symbol | Default label | Default color | Rule |
+| ---- | -------------- | ------------- | ------------- | ---- |
+| A | `A` | Adequate / Well Controlled | Dark green | Every concluded control validated |
+| B | `B` | Generally Adequate | Light green | No open issue, and at least one control partially validated |
+| C | `C` | Needs Improvement | Amber | Open issues on fewer than 50% of the concluded controls |
+| D | `D` | Adverse / Uncontrolled | Red | Open issues on 50% or more of the concluded controls |
+| Not rated | `NA` | Not Applicable | Gray | No concluded controls |
+
+The overall rating averages the rated domains, scoring A as 4, B as 3, C as 2, and D as 1. Domains that are not rated don't count. By default, an average of 3.5 or more is A, 2.5 or more is B, 1.5 or more is C, and anything lower is D.
+
+### Change the rating scale
+
+<Steps>
+  <Step title="Open the rating scale">
+    Go to **Configuration > Assessment Settings > Reports**. The **Rating scale** row shows each tier's color, symbol, and label. Click **Edit scale**.
+  </Step>
+  <Step title="Set each tier's color, symbol, and label">
+    For each tier, pick a color, and enter a symbol of up to 4 characters and a label of up to 40 characters. For example, use `1` to `4` instead of letters, or `Satisfactory` instead of `Generally Adequate`. Leave a field blank to keep its default.
+  </Step>
+  <Step title="Choose the center of the ring">
+    Under **Center of the ring**, choose **Symbol** to show the overall symbol, **Label** to show the overall label, or **Nothing** to leave the center empty.
+  </Step>
+  <Step title="Optional: Change the grading thresholds">
+    Expand **Grading thresholds**. Set the share of concluded controls with an open issue that drops a domain to D, from 1% to 100%. Set the lowest average for an overall A, B, and C. Each tier needs a higher average than the next: A at most 4, and C above 1.
+  </Step>
+  <Step title="Check the preview and save">
+    The preview draws the ring on sample ratings with your changes, using the same renderer as the Word export. Click **Save**.
+  </Step>
+</Steps>
+
+The new scale applies to every report you export or regenerate after you save. Reports already downloaded don't change. To return to the default scale, click **Reset to defaults** in the dialog, then click **Save**.
+
+The five tiers are fixed. You can rename and recolor a tier, but you can't add or remove one, because each tier is calculated from control outcomes.
 
 ## What happens to unresolved placeholders
 
