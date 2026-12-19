@@ -1,0 +1,107 @@
+---
+title: "Adding an application"
+description: "Connect an application, choose the controls to inspect, and understand when onboarding needs help from Coverbase."
+icon: "layer-group"
+---
+
+import AgentDirective from "/snippets/agent-directive.mdx";
+
+<AgentDirective />
+
+You can bring a new application to Inspect using the same API and browser evidence collection that Inspect uses for other applications. The setup work depends on the access you can provide, the controls you want to check, and the evidence the application exposes.
+
+If you are new to Inspect, start with the [Inspect overview](/inspect/index).
+
+## What you need
+
+- **An application owner** who can grant read access in the tenant you want to inspect. For an administrator-access control, for example, the inspection account needs to see the members list and the role assigned to each member.
+- **A Coverbase user** with permission to update integrations to add the application and configure its credentials. Running an inspection requires run access to integrations. One person can hold both permissions.
+- **The application's own sign-in address** and a control set. If Coverbase has prepared a control set for your trial, use that set. The controls tell Inspect which settings or records to look for.
+- **An approved way to read those records.** Use the browser, the API, or both, depending on where the application exposes the evidence.
+
+## How Inspect collects evidence
+
+| Method | What to prepare | What you can review |
+| --- | --- | --- |
+| Browser | A dedicated account that can sign in from Coverbase’s hosted browser and view the required pages. If the application redirects to Okta or Microsoft Entra, follow the single sign-on checks below. | Records visible to that account, with screenshots or replay when available. Inspect can search visible menus and settings even when there is no vendor guide. |
+| API | Documentation for the operations that return the requested records, a supported sign-in method for the API, and credentials with permission to read those operations in the intended tenant. | Records returned by those operations. An endpoint that lists administrators, for example, may expose roles but omit each administrator's last sign-in. |
+
+### Before scheduling a single sign-on setup
+
+- **Application access.** The identity administrator assigns the application to the dedicated account in Okta or Microsoft Entra. The application owner checks that the account can open the pages Inspect needs, such as the list of administrators and their roles.
+- **Browser access.** Ask your identity team whether either the sign-in page or the application requires a company VPN, a managed laptop, or approval on someone’s phone. Inspect signs in from a Coverbase-hosted browser and needs to complete later runs unattended.
+- **Okta network restrictions.** If Okta allows sign-in only from approved IP addresses, give [Coverbase Support](/security/support-and-slas) the application name, sign-in address, and network rule before scheduling. Ask whether a fixed source IP is available for initial sign-in and later runs. If Coverbase confirms one, have security approve it and the Okta administrator allow it for this account. Test by opening the application from Inspect.
+- **Who enrolls the account.** For an IT-managed account, bring the person who can sign in as that account and the Coverbase user who can update integrations, or have them complete enrollment together beforehand. Okta must allow **Google Authenticator** for this account. Entra must allow a third-party authenticator app. With Inspect-managed Okta provisioning, Inspect enrolls the Okta factor automatically.
+
+## Set up your first inspection
+
+<Steps>
+  <Step title="Add the application and configure access">
+    Open **Inspect → Applications → Add Applications**. For an application with its own password screen, choose **URL and credentials**, select **URL + password**, and enter its name and sign-in address. Inspect uses the address to identify the platform. If it cannot distinguish the application, use the application's own URL rather than the shared sign-in portal.
+
+    For a direct password login, open the application and save the dedicated user's credentials under **Factors → Sign-in credentials**. For single sign-on, add the application from the connected provider's synced list.
+
+    For an IT-managed account, open the provider under **Configuration → Inspect** and choose **IT-managed**. Enter the dedicated account’s **Okta Username** or, for Entra, its **User principal name**. Enter the **Password** and select **Set up credentials**.
+
+    The account holder starts authenticator enrollment in Okta or Entra. The Coverbase user saves the provider’s setup key in Inspect, then the account holder enters the code Inspect displays back in Okta or Entra.
+
+    If the application itself asks for an authenticator code, the application owner starts enrollment in the application. The Coverbase user saves that setup key under **Factors → One-time-code factors** on the application. The application owner enters the displayed code back in the application.
+
+    You can configure a supported API separately under **API Settings** while browser access is being arranged. Enter secrets directly in Inspect.
+  </Step>
+  <Step title="Choose your controls">
+    In **Inspect → Inspections → New Inspection**, select the application and control set. Choose **Explore** to collect evidence without a score. Choose **Evaluate** to assess evidence against the control set’s active scoring scale. Turn on **Browser evidence** to let Inspect read pages in the application. Leave it off for an API-only run.
+
+    If the application is linked to a vendor with services you can view, choose a **Service** or keep **Whole application**. Choose the same service when creating a recurring schedule. For **Drift**, you need an earlier compatible inspection in the same scope. Each service keeps its own history. Two services in the same tenant can still show the same evidence for a tenant-wide setting, such as MFA enforcement.
+  </Step>
+  <Step title="Check readiness">
+    Choose **Prepare Plans** for controls that need a plan. A plan describes the records to collect and how to reach them. Inspect can prepare a browser exploration plan even for a new platform with no documentation. API methods need documented operations. Review any blocked controls and the number ready to run before starting.
+
+    For API access, open the application's **API Settings** and select the control set under **Plan Requirements**. Share the listed scopes or permissions with the person who issues the credential. If the list is incomplete, expand a control with API calls to see each operation and its documentation, when available. The inspection verifies access to the calls it makes.
+  </Step>
+  <Step title="Run and review">
+    Start the inspection. In **Inspect → Inspections**, open its row, expand a control, and open its observation. Look at the collection method, the records, and any available replay. If the sign-in stopped or a field was missing, the observation explains which evidence was available. Use that information to decide whether to change access or ask for help.
+  </Step>
+</Steps>
+
+## Worked example of checking administrator access
+
+Coverbase used its own application to check the **Application Environment Assurance** control set. The team configured browser access to the members page and had application documentation available. It supplied no API credentials. Of 25 controls, 10 received plans and ran. The other 15 remained queued. The run produced 11 observations.
+
+For the administrator-access control, the browser read four enabled administrators from the members page. A second control asked when those administrators last signed in. The page showed their roles but had no last-login field, so that check remained incomplete. A separate MFA check was interrupted when the browser session ended.
+
+To use this example in your tenant, have the application owner sign in as the inspection account and check that the members page shows both names and roles. After the run, open the administrator-access observation and compare its records with that page. If you also need last-login dates, send Coverbase the control and inspection link and identify any audit page or documented API operation that shows those dates.
+
+## When you need help
+
+Contact your Coverbase team or email [support@coverbase.ai](mailto:support@coverbase.ai) to request an application, an additional check, or help with a failed run. Include the application name, ordinary sign-in URL, evidence you need, and any relevant vendor documentation. For a failed run, include the inspection link and the last page or error you saw. A redacted screenshot can help us distinguish a sign-in redirect from a page the account lacks permission to read. Keep passwords, tokens, authenticator keys, and invitation links out of the request.
+
+We aim to acknowledge onboarding requests within **one business day**. We then assess access, documentation, and the requested checks with you. If additional work is needed, we agree on its scope and a delivery estimate after that assessment. Your agreement governs contractual [support commitments](/security/support-and-slas).
+
+Coverbase maintains the inspection runtime and shared application configuration. Your team maintains the account's permissions and credentials. If the application changes in a way that interrupts collection, contact Coverbase so we can investigate and agree on the next step.
+
+## Coverage and limitations
+
+Inspect uses the same control results and evidence viewer for familiar and new applications. A known platform can reuse its existing documentation and API methods. A new one can start with browser exploration. Adding its login URL alone does not give Inspect API coverage.
+
+- An application may not expose a setting, audit event, or record through either its API or interface.
+- Permissions, subscription tiers, SSO policies, or network restrictions can limit what Inspect can reach.
+- Pop-ups, unusual navigation, or authentication challenges can require engineering assistance. Turnaround depends on the issue and the access needed to reproduce it.
+- An incomplete inspection needs investigation. Failure to find a setting does not by itself establish that the setting is absent or the control is inapplicable.
+
+You can revise a plan's prose and browser instructions. Inspect does not provide a separate customer-facing connector SDK or no-code connector builder, and compiled API methods are not customer-editable. If you need a new collection method or authentication scheme, Coverbase scopes that work with you.
+
+## Reducing setup work
+
+If you add another tenant of the same application, Inspect can reuse the platform’s documentation. Configure credentials for the new tenant and verify its evidence separately. For a new domain, Inspect can create a platform record. If the application's own URL still does not identify the platform, send that URL to your Coverbase contact.
+
+## Related
+
+<CardGroup cols={2}>
+  <Card title="Inspect overview" icon="magnifying-glass" href="/inspect/index">
+    What an inspection checks and how to review its evidence.
+  </Card>
+  <Card title="Support and service levels" icon="headset" href="/security/support-and-slas">
+    Support channels, response commitments, and escalation.
+  </Card>
+</CardGroup>
