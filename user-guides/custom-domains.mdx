@@ -1,0 +1,178 @@
+---
+title: "Setting up your own web and email domain"
+description: "Host the vendor portal and send vendor email from your own domain. What your IT team needs to prepare, the DNS records they publish, and how an admin turns each service on from Organization → Domains."
+icon: "at"
+---
+
+import AgentDirective from "/snippets/agent-directive.mdx";
+
+<AgentDirective />
+
+<Info>
+  This guide is part of the [User Guides](/user-guides/overview) collection. It covers the **Domains** page under **Organization**, where an admin sets up the web address vendors visit and the email address they hear from. It sits beside [Email and notifications](/user-guides/email-notifications) and [Webhooks](/user-guides/webhooks). For logo, color, and layout branding, see [Step 1 of the Admin and setup guide](/user-guides/admin-setup#step-1-organization-users-and-branding). If Coverbase set up your domain for you, or **Domains** is not in your organization settings, see the [legacy white-labeling guide](/user-guides/white-labeling).
+</Info>
+
+By default, Coverbase sends vendor email from `mailer@coverbase.ai` and vendors sign in at `dashboard.coverbase.app`. That works with no setup. With your own domain, vendors sign in at an address such as `vendors.yourorg.com` and receive email from an address such as `vendor@notices.yourorg.com`.
+
+An admin enters the addresses in Coverbase and downloads one PDF of instructions. Your IT team publishes the DNS records in that PDF. The admin then turns each service on. Coverbase never writes to your DNS, and you do not delegate nameservers.
+
+The mistake people most often make is adding the receiving `MX` record on a domain that already has mailboxes. That record moves all incoming mail for the whole email domain to Coverbase. Use a dedicated subdomain for email, or keep replies in your existing inbox.
+
+## What your IT team needs to prepare
+
+Share this section with IT before setup starts. Nothing here needs access to Coverbase.
+
+### Decisions to make
+
+| Decision | What to choose | Notes |
+| --- | --- | --- |
+| Web address | One subdomain, such as `vendors.yourorg.com` | A subdomain you are not already using for a website. One web address per organization. |
+| Email address | A sender address, such as `vendor@notices.yourorg.com` | The part after `@` must be different from the web address. |
+| Where replies go | Your existing inbox, or Coverbase | See [Where replies go](#where-replies-go). This decides whether IT changes an `MX` record. |
+| Web certificate | Coverbase-managed, a signing request your issuer signs, or a certificate you already hold | See [Web certificate options](#web-certificate-options). |
+
+You can set up the web address, the email address, or both. Each is turned on separately.
+
+### Approvals to line up
+
+Most IT teams need sign-off for some or all of these:
+
+- **New DNS records on a subdomain you own.** The full list is in [DNS records IT publishes](#dns-records-it-publishes). There is no nameserver delegation.
+- **A third party sending email as your domain.** Coverbase signs outgoing mail with DKIM for your email domain. Your existing SPF and DMARC records stay as they are.
+- **A certificate for the web address.** Either Coverbase issues and renews one, or your certificate team supplies one.
+- **A mail routing change**, only if you choose to receive replies in Coverbase.
+
+### Policies that need a conversation first
+
+Tell your Coverbase contact before IT starts if any of these apply:
+
+- Your domain restricts which certificate authorities can issue for it, through `CAA` records or another DNS policy.
+- The web address already serves a website, or is already connected to Coverbase.
+- Your DNS provider proxies or flattens `CNAME` records and that cannot be turned off for one record.
+- You are using a `.bank` domain. Coverbase checks your signed DNS records (DNSSEC) before the address can be turned on. Keep your existing signed zone and `.bank` nameservers.
+
+## DNS records IT publishes
+
+The PDF from Coverbase lists every record with its exact name, type, value, suggested TTL, purpose and when to apply it. The values are specific to your organization, so wait for the PDF. This table shows what to expect.
+
+| Service | Record | Purpose | Required |
+| --- | --- | --- | --- |
+| Web | `TXT` at `_coverbase-portal.<your web address>` | Proves your organization controls the web address | Yes |
+| Web | `CNAME` at your web address | Routes the address to Coverbase and supports certificate validation | Yes |
+| Email | `TXT` at `_coverbase-email.<your email domain>` | Proves your organization controls the email domain | Yes |
+| Email | Three `CNAME` records | DKIM signing for outgoing mail | Yes |
+| Email | `MX` at your email domain, priority 10 | Routes incoming mail to Coverbase | Only to receive replies in Coverbase |
+
+Notes for the DNS administrator:
+
+- Record names in the PDF are full hostnames. If your DNS provider appends the zone automatically, enter only the part before the zone.
+- Add the web `CNAME` as DNS-only, without proxying or flattening.
+- Use a TTL of 300 seconds during setup, or follow your own policy.
+- Keep the ownership `TXT` and DKIM records after the service is on. Coverbase checks them again later.
+- A Coverbase-managed certificate can need extra validation records. They appear on the **Domains** page once ownership is confirmed.
+- Before changing an existing routing or `MX` record, write down its current value so you can restore it.
+
+### Where replies go
+
+| | Keep replies in your existing inbox | Receive replies in Coverbase |
+| --- | --- | --- |
+| **IT publishes** | The ownership `TXT` and three DKIM `CNAME` records | The same records, plus the receiving `MX` record |
+| **Existing `MX` records** | Unchanged | Replaced. Do not mix your old provider's `MX` records with the new one |
+| **Sender address** | Must be a monitored mailbox or alias at your mail provider | A dedicated address on a subdomain used only for Coverbase |
+| **Replies** | Arrive in your inbox. They do not appear in Coverbase | Arrive in Coverbase, on the conversation they belong to |
+
+Changing `MX` moves incoming mail for the entire email domain, not only the sender address. Choose **Receive replies in Coverbase** only on a domain with no other mailboxes.
+
+### Web certificate options
+
+IT chooses one. The PDF explains all three and includes the signing request.
+
+| Option | What IT does | Renewal |
+| --- | --- | --- |
+| **Coverbase manages the certificate** | Nothing beyond the DNS records | Automatic |
+| **Your issuer signs the included request (CSR)** | Submits the CSR from the PDF to your issuer, then returns the signed certificate and intermediate chain | You provide renewals |
+| **You provide an existing certificate** | Supplies the certificate, intermediate chain and matching private key | You provide renewals |
+
+For the second and third options, the certificate must cover the web address, chain to a publicly trusted issuer using SHA-256 or stronger, and be valid for at least seven more days. Self-signed and private-CA certificates cannot be used. Keys are RSA 2048, 3072 or 4096, or ECDSA P-256.
+
+## Before you start in Coverbase
+
+- **Domains** appears under **Organization** once Coverbase turns on domain setup for your organization. Ask your Coverbase contact if it is not there.
+- You need a role with permission to update organization settings. With read-only permission you can view the addresses but not change them.
+
+## Set up your domains
+
+The **Domains** page walks you through three steps: **Choose addresses**, **Work with IT**, and **Turn on**. Your progress is saved, so you can leave and come back.
+
+<Steps>
+  <Step title="Choose your addresses">
+    Go to **Organization → Domains**. Under **What would you like to set up?**, select **Web address**, **Email address**, or both.
+
+    Enter the web address without `https://` or a path, such as `vendors.example.com`. Enter the full email address messages should come from, such as `vendor@notices.example.com`. Choose **Continue to IT instructions**.
+  </Step>
+  <Step title="Send the instructions to IT">
+    Download the PDF and attach it to your IT ticket or email. A CSV of the same records is also available. The PDF tells IT which records to publish and when, and asks them to choose a reply destination and a certificate option.
+
+    If you change a saved address or choice later, download the instructions again. The earlier PDF no longer matches.
+  </Step>
+  <Step title="Check IT's updates">
+    When IT confirms the changes, return to **Domains** and choose **Check IT's updates**. Each address shows where it stands: **Waiting for IT's changes**, **Coverbase is preparing the secure connection**, or **Ready to turn on**.
+
+    DNS changes take time to become visible, and a certificate takes time to issue. If a check does not pass right after IT finishes, check again later.
+  </Step>
+  <Step title="Record IT's choices">
+    Under **What did IT choose for the web certificate?**, select the answer IT gave you. If IT is supplying files, upload them here once ownership of the address is confirmed.
+
+    Under **Where should replies go?**, select **Keep replies in our existing inbox** or **Receive replies in Coverbase**.
+  </Step>
+  <Step title="Turn on each service">
+    Choose **Turn on web address** when the web address is ready. Vendors and your team can then open Coverbase at that address.
+
+    For email, choose **Turn on sending only** to keep replies in your existing inbox, or **Turn on email** to send and receive in Coverbase. The confirmation names the current sender and the new one. New messages come from the new address from then on.
+  </Step>
+</Steps>
+
+Until you turn a service on, nothing changes for vendors. Your current web address and sender keep working while a replacement is prepared.
+
+## After your domain is live
+
+- **Monitoring.** Coverbase checks active domains about once an hour. Organization admins are notified when a web domain check needs attention and when it recovers. Email domain results are on the **Domains** page.
+- **Changing an address.** Edit the address on **Domains**. The current one keeps working until you turn on the replacement.
+- **Certificates.** Replace or reissue a certificate from the web certificate settings. The published address stays unchanged while that happens.
+- **Restoring the previous sender.** **Restore previous sender** sends new messages from the earlier address again. Messages already submitted keep the service they were sent with.
+- **Forwarding unmatched mail.** When you receive replies in Coverbase, you can forward mail that does not match a Coverbase conversation to an inbox you confirm with a code.
+- **Records for audit.** **Download configuration (CSV)** saves the current web and email settings, DNS records and last check results. It is a point-in-time snapshot, not a history.
+- **Removing the web address.** Your organization returns to its default Coverbase address immediately, and existing links to the custom address stop working.
+- **Moving replies back to your own inbox.** Contact Coverbase to coordinate the DNS change before you remove a receiving configuration.
+
+## Troubleshooting
+
+| Symptom | Likely cause | What to do |
+| --- | --- | --- |
+| **Domains** is not under **Organization** | Domain setup is not turned on for your organization | Ask your Coverbase contact. If Coverbase runs your domain for you, see the [legacy guide](/user-guides/white-labeling). |
+| You can see the addresses but cannot edit them | Your role can read organization settings but not update them | Ask an organization admin to make the change. |
+| "Your web address and the part after @ must be different" | The web address and email domain are the same hostname. A web `CNAME` cannot coexist with an `MX` record | Use separate hostnames, such as `vendors.example.com` and `notices.example.com`. |
+| "This web address is already connected to Coverbase" or "reserved by an existing Coverbase setup" | The address is in use by an earlier setup | Choose a different address, or contact Coverbase to move the existing one. |
+| "Some updates aren't visible yet" | The records have not propagated, or they differ from the instructions | Check again later. If it persists, ask IT to compare the records with the PDF. |
+| "This address points somewhere else" | The web address has a different routing record | Ask IT to compare its current settings with the instructions before changing anything. |
+| "The email provider hasn't confirmed the sending records yet" | One or more of the three DKIM `CNAME` records is missing or wrong | Ask IT to check all three, then check again. |
+| The certificate upload is rejected | The files do not meet the [certificate requirements](#web-certificate-options), or ownership is not confirmed yet | Check the DNS records first, then upload a certificate that meets the requirements. |
+| **Setup is paused** | Coverbase paused domain setup for your organization. Your saved addresses are kept | Contact Coverbase to resume. |
+| Replies are not appearing in Coverbase | You turned on sending only, or the `MX` record is not in place | Expected for sending only. To receive in Coverbase, have IT apply the receiving record, then turn on receiving. |
+
+## Related
+
+<CardGroup cols={2}>
+  <Card title="Email and notifications" icon="envelope" href="/user-guides/email-notifications#applying-your-own-branding">
+    How your logo and brand color reach the emails sent from your domain, and who receives what.
+  </Card>
+  <Card title="Admin and setup guide" icon="sliders" href="/user-guides/admin-setup#step-1-organization-users-and-branding">
+    Step 1 covers organization, users, and logo branding.
+  </Card>
+  <Card title="Permissions and roles" icon="user-shield" href="/user-guides/permissions-and-roles">
+    Which roles can change organization settings.
+  </Card>
+  <Card title="White-labeling (legacy setup)" icon="globe" href="/user-guides/white-labeling">
+    The earlier process, where Coverbase configures the domain for you.
+  </Card>
+</CardGroup>
