@@ -54,13 +54,11 @@ Use a second sign-on connection only when part of your company has its own email
 
 ### Set up several organizations
 
-1. **Set up single sign-on once.** Create one Coverbase application for sign-in in your identity provider, and assign it to everyone who uses any of your Coverbase organizations. Do not repeat the single sign-on setup in your other organizations.
-2. **Create a provisioning application for each organization.** Entra ID and Okta send SCIM changes to one Tenant URL per application, so each organization needs its own. The application you use for sign-in can also provision one of them. A provisioning-only application does not need single sign-on settings.
-3. **Assign each application only its organization's groups.** Put the organization in the group name so the two are easy to tell apart, such as **Coverbase Production Admins** and **Coverbase Sandbox Admins**. The names do not have to match anything in Coverbase, because you map each group yourself.
+1. **Set up single sign-on once.** Create one Coverbase application for sign-in in your identity provider, and assign it to everyone who uses any of your Coverbase organizations. Leave provisioning off in this application. Your identity provider provisions everyone assigned to an application, so turning it on here would add all of them to one organization. Do not repeat the single sign-on setup in your other organizations.
+2. **Create a provisioning application for each organization.** Entra ID and Okta send SCIM changes to one Tenant URL per application, so each organization needs its own, separate from the sign-in application. A provisioning-only application does not need single sign-on settings.
+3. **Assign each provisioning application only its organization's groups.** Put the organization in the group name so the two are easy to tell apart, such as **Coverbase Production Admins** and **Coverbase Sandbox Admins**. The names do not have to match anything in Coverbase, because you map each group yourself.
 4. **Connect and map each organization.** Follow the steps below once in each organization, with that organization's own Tenant URL and token.
-5. **Ask your Coverbase team to turn off just-in-time provisioning** once SCIM works. While it is on, a person's first sign-in can add them to the organization your sign-on connection belongs to, even if you did not assign them there.
-
-Then test with one person who belongs to a single organization and one who belongs to several. Check that each sees only the organizations you assigned.
+5. **Test before you roll out.** Sign in as one person who belongs to a single organization and one who belongs to several. Check that each sees only the organizations you assigned. If someone sees an extra organization, contact your Coverbase team before you add more people.
 
 ### When someone leaves
 
@@ -112,7 +110,7 @@ Each token can make 600 requests a minute. A request past that limit gets `429` 
 
 <Steps>
   <Step title="Open the application">
-    In the Entra admin center, open **Enterprise applications** and choose the Coverbase application you use for single sign-on, or create a new non-gallery application. If you have several Coverbase organizations, use a [separate application for each](#set-up-several-organizations).
+    In the Entra admin center, open **Enterprise applications** and choose the Coverbase application you use for single sign-on, or create a new non-gallery application. If you have several Coverbase organizations, use a [separate provisioning application for each](#set-up-several-organizations).
   </Step>
   <Step title="Set up provisioning">
     Under **Provisioning**, set **Provisioning Mode** to **Automatic**. Paste the Tenant URL into **Tenant URL** and the token into **Secret Token**. Click **Test Connection**.
@@ -136,7 +134,7 @@ Use these steps instead of the Entra ID steps when Okta is your identity provide
 
 <Steps>
   <Step title="Enable SCIM">
-    In the Okta admin console, open the Coverbase application (or create a SAML app integration) and, on the **General** tab, enable SCIM provisioning. If you have several Coverbase organizations, use a [separate application for each](#set-up-several-organizations).
+    In the Okta admin console, open the Coverbase application (or create a SAML app integration) and, on the **General** tab, enable SCIM provisioning. If you have several Coverbase organizations, use a [separate provisioning application for each](#set-up-several-organizations).
   </Step>
   <Step title="Set up the connector">
     On the **Provisioning** tab, under **Integration**, set:
@@ -230,7 +228,7 @@ Every change the directory makes is in the organization's audit log as a system 
 | Everyone's role changed after you mapped one group | The first role mapping hands every provisioned person's role to the directory. | Map roles for the other groups, or set the **Default role**. To undo it, remove every role mapping. |
 | A returning person lost their user groups | Deactivation removes the user groups directory groups gave. | Add them back to the directory groups. The mappings apply again. |
 | A person you deactivated can still open another of your organizations | Your identity provider provisions only this organization. The other one added them by invitation. | Set up provisioning for the other organization, or remove the person there by hand. |
-| A new person was added to the wrong organization when they signed in | Just-in-time provisioning is still on, or two sign-on connections use the same email domain. | Remove them from that organization, then ask your Coverbase team to check your sign-on connection. See [More than one organization](#more-than-one-organization). |
+| Signing in added a person to an organization you did not assign them to | Your sign-on connection adds people to the organization it is linked to, or two sign-on connections use the same email domain. | Ask your Coverbase team to check your sign-on connection first, then remove the person. If you remove them before the connection is fixed, their next sign-in can add them back. See [More than one organization](#more-than-one-organization). |
 | Coverbase opens a different organization than you expected | You belong to several organizations, and this browser has no last-used one to return to. | Switch organization once. The browser remembers your choice. |
 | Someone's role changed when you added them to a group meant only for a user group | That group also maps a role. | Set the group's **Role** to **Leave roles alone** and give roles through role groups. |
 
