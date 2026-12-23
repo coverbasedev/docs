@@ -41,12 +41,30 @@ Two rules shape the plan:
 
 ## More than one organization
 
-If your company has several Coverbase organizations, such as production and a sandbox, sign-in and provisioning work differently:
+If your company has several Coverbase organizations, such as production and a sandbox, we recommend **one single sign-on connection for the company and one SCIM connection per organization**.
 
-- **Sign-in is shared.** One single sign-on connection covers your email domain, and a person switches between the organizations they belong to without signing in again.
-- **Provisioning is per organization.** Each organization has its own **Provisioning** page, Tenant URL and token. In your identity provider, create one provisioning application per organization and assign it only that organization's groups. A provisioning-only application does not need single sign-on settings.
+| | What it decides | How many you need |
+| --- | --- | --- |
+| Single sign-on | Who the person is | One for the company, matched by email domain |
+| SCIM provisioning | Which organization they belong to, their role and their user groups | One for each organization, with its own Tenant URL and token |
 
-Deactivating someone in your identity provider removes them only from the organizations it provisions. If you add people to an organization by invitation instead, remove them there by hand when they leave, or they keep access to that organization until their session ends.
+Share one sign-on connection because Coverbase matches a sign-in to a connection by email domain. A second connection for the same domain can add people to the wrong organization. It does not keep your organizations apart either: a person signs in once and can switch between every organization they belong to. Membership, which SCIM controls, is what separates them.
+
+Your Coverbase team sets up this shared connection so that it belongs to no single organization. Signing in then proves who a person is without adding them anywhere, and SCIM alone decides where they belong.
+
+Use a second sign-on connection only when part of your company has its own email domain and its own identity provider, such as a subsidiary. Ask your Coverbase team before you set one up.
+
+### Set up several organizations
+
+1. **Ask your Coverbase team to set up single sign-on once.** Tell them you have several organizations. Do not use the **Single Sign-On** page, because it ties the connection to the organization you set it up in, and signing in can then add everyone to that organization. In your identity provider, create one Coverbase application for sign-in, and assign it to everyone who uses any of your Coverbase organizations. Leave provisioning off in this application. Your identity provider provisions everyone assigned to an application, so turning it on here would add all of them to one organization.
+2. **Create a provisioning application for each organization.** Entra ID and Okta send SCIM changes to one Tenant URL per application, so each organization needs its own, separate from the sign-in application. A provisioning-only application does not need single sign-on settings.
+3. **Assign each provisioning application only its organization's groups.** Put the organization in the group name so the two are easy to tell apart, such as **Coverbase Production Admins** and **Coverbase Sandbox Admins**. The names do not have to match anything in Coverbase, because you map each group yourself.
+4. **Connect and map each organization.** Follow the steps below once in each organization, with that organization's own Tenant URL and token.
+5. **Test before you roll out.** Sign in as one person who belongs to a single organization and one who belongs to several. Check that each sees only the organizations you assigned. If someone sees an extra organization, contact your Coverbase team before you add more people.
+
+### When someone leaves
+
+Set up SCIM for every organization, including a sandbox. Deactivating someone removes them only from the organizations your identity provider provisions through this page. If you added people to an organization by invitation instead, remove them there by hand when they leave.
 
 ## The Provisioning page
 
@@ -94,7 +112,7 @@ Each token can make 600 requests a minute. A request past that limit gets `429` 
 
 <Steps>
   <Step title="Open the application">
-    In the Entra admin center, open **Enterprise applications** and choose the Coverbase application you use for single sign-on, or create a new non-gallery application.
+    In the Entra admin center, open **Enterprise applications** and choose the Coverbase application you use for single sign-on, or create a new non-gallery application. If you have several Coverbase organizations, use a [separate provisioning application for each](#set-up-several-organizations).
   </Step>
   <Step title="Set up provisioning">
     Under **Provisioning**, set **Provisioning Mode** to **Automatic**. Paste the Tenant URL into **Tenant URL** and the token into **Secret Token**. Click **Test Connection**.
@@ -118,7 +136,7 @@ Use these steps instead of the Entra ID steps when Okta is your identity provide
 
 <Steps>
   <Step title="Enable SCIM">
-    In the Okta admin console, open the Coverbase application (or create a SAML app integration) and, on the **General** tab, enable SCIM provisioning.
+    In the Okta admin console, open the Coverbase application (or create a SAML app integration) and, on the **General** tab, enable SCIM provisioning. If you have several Coverbase organizations, use a [separate provisioning application for each](#set-up-several-organizations).
   </Step>
   <Step title="Set up the connector">
     On the **Provisioning** tab, under **Integration**, set:
@@ -212,6 +230,8 @@ Every change the directory makes is in the organization's audit log as a system 
 | Everyone's role changed after you mapped one group | The first role mapping hands every provisioned person's role to the directory. | Map roles for the other groups, or set the **Default role**. To undo it, remove every role mapping. |
 | A returning person lost their user groups | Deactivation removes the user groups directory groups gave. | Add them back to the directory groups. The mappings apply again. |
 | A person you deactivated can still open another of your organizations | Your identity provider provisions only this organization. The other one added them by invitation. | Set up provisioning for the other organization, or remove the person there by hand. |
+| Signing in added a person to an organization you did not assign them to | Your sign-on connection is tied to that organization, or two sign-on connections use the same email domain. | Ask your Coverbase team to check your sign-on connection first, then remove the person. If you remove them before the connection is fixed, their next sign-in can add them back. See [More than one organization](#more-than-one-organization). |
+| Coverbase opens a different organization than you expected | You belong to several organizations, and this browser has no last-used one to return to. | Switch organization once. The browser remembers your choice. |
 | Someone's role changed when you added them to a group meant only for a user group | That group also maps a role. | Set the group's **Role** to **Leave roles alone** and give roles through role groups. |
 
 ## Related

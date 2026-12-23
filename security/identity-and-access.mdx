@@ -14,10 +14,10 @@ Coverbase does not want to be your identity provider. Authentication is delegate
 
 <CardGroup cols={2}>
   <Card title="SAML 2.0" icon="key">
-    Enterprise SSO over SAML 2.0, configured per organization against a verified email domain. Both **SP-initiated** and **IdP-initiated** sign-in are supported, and IdP-initiated can be switched off if your policy requires SP-initiated only.
+    Enterprise SSO over SAML 2.0, configured against a verified email domain. One connection covers every Coverbase organization your company has. Both **SP-initiated** and **IdP-initiated** sign-in are supported, and IdP-initiated can be switched off if your policy requires SP-initiated only.
   </Card>
   <Card title="Self-serve setup" icon="sliders">
-    An admin sets it up from **Configuration → Organization → Single Sign-On**: copy the ACS URL and SP entity ID into your IdP, paste your IdP metadata URL back, test the connection, activate. No support ticket, no professional services.
+    An admin sets it up from **Configuration → Organization → Single Sign-On**: copy the ACS URL and SP entity ID into your IdP, paste your IdP metadata URL back, test the connection, activate. No support ticket, no professional services. If you have several Coverbase organizations, your Coverbase team sets it up instead. See [Several organizations](#several-organizations).
   </Card>
   <Card title="Just-in-time provisioning" icon="user-plus">
     A user who signs in through your IdP for the first time gets a Coverbase account created from the assertion. Email, first name and last name stay synchronized from the IdP on subsequent sign-ins.
@@ -28,6 +28,10 @@ Coverbase does not want to be your identity provider. Authentication is delegate
 </CardGroup>
 
 Coverbase runs the self-serve wizard against **Okta** today. Other SAML 2.0 identity providers, including **Microsoft Entra ID**, **Google Workspace**, **Ping** and **OneLogin**, are supported through the same connection model and are set up with your Coverbase team. Ask us before you plan around it, and we will confirm your provider on the call rather than after the contract.
+
+### Several organizations
+
+If you have more than one Coverbase organization, such as production and a sandbox, share one single sign-on connection across all of them. Ask your Coverbase team to set it up, so that signing in does not add people to an organization by itself. Then give each organization its own SCIM connection, which decides who belongs there and with which role. See [More than one organization](/user-guides/scim-provisioning#more-than-one-organization) for the steps.
 
 ### MFA and conditional access
 
@@ -47,7 +51,7 @@ Coverbase supports two ways to manage the joiner, mover and leaver lifecycle. Us
 
 ### SCIM 2.0 provisioning
 
-Your identity provider pushes every lifecycle change to Coverbase over SCIM 2.0, through the same enterprise connection that handles single sign-on. A change takes effect when your IdP sends it, not at the person's next sign-in.
+Your identity provider pushes every lifecycle change to Coverbase over SCIM 2.0. A change takes effect when your IdP sends it, not at the person's next sign-in.
 
 | Lifecycle step | In your IdP | In Coverbase |
 | --- | --- | --- |
@@ -62,10 +66,10 @@ Things to know before you switch it on:
 
 - **Your IdP is the source of truth for roles.** A membership that SCIM manages cannot have its role changed or be removed from the Coverbase dashboard. Coverbase refuses the change and tells you the directory manages the membership. Change it in your IdP instead.
 - **Records stay attributed.** Deprovisioning removes access. It does not delete the vendors, assessments, findings or comments the person created, so your audit history stays complete.
-- **Each organization is provisioned separately.** Memberships belong to one Coverbase organization. If you run a sandbox organization and a production organization, give each its own provisioning connection, and you can provision a different population into each. Sign-in stays one connection for your domain. Deprovisioning reaches only the organizations your IdP provisions, so an organization whose members were invited keeps them until you remove them there.
+- **Each organization is provisioned separately.** Memberships belong to one Coverbase organization. If you run a sandbox organization and a production organization, give each its own provisioning connection, and you can provision a different population into each. Sign-in stays one connection for your domain. See [More than one organization](/user-guides/scim-provisioning#more-than-one-organization). Deprovisioning reaches only the organizations your IdP provisions, so an organization whose members were invited keeps them until you remove them there.
 - **Set up with your Coverbase team.** SCIM is enabled on your enterprise connection by Coverbase. Your team gives you the SCIM base URL and bearer token to enter in your IdP. Okta and Microsoft Entra ID are the most common providers. Any SCIM 2.0 client that can push users and groups works.
 
-Where your Coverbase representative has turned on self-service provisioning, an admin sets it up on **Organization → Provisioning** instead: generate the token, copy the Tenant URL, and map directory groups to user groups and roles. See [SCIM provisioning](/user-guides/scim-provisioning).
+Where your Coverbase representative has turned on self-service provisioning, an admin sets it up on **Organization → Provisioning** instead: generate the token, copy the Tenant URL, and map directory groups to user groups and roles. Use this option if you have several organizations. See [SCIM provisioning](/user-guides/scim-provisioning).
 
 ### Users API
 
