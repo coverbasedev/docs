@@ -14,7 +14,7 @@ Coverbase uses AI to read evidence, draft assessments, extract contract clauses,
 
 <CardGroup cols={2}>
   <Card title="Enterprise-grade models" icon="microchip">
-    We run Anthropic Claude models (the Sonnet, Haiku and Opus families) and Amazon Titan embeddings through enterprise model hosting (AWS Bedrock) in our own AWS account, rather than calling consumer endpoints.
+    We run models from Anthropic, Amazon, Cohere and OpenAI through Amazon Bedrock in our own AWS account. The table below lists each one.
   </Card>
 
   <Card title="No training on your data" icon="shield-halved">
@@ -22,20 +22,83 @@ Coverbase uses AI to read evidence, draft assessments, extract contract clauses,
   </Card>
 </CardGroup>
 
-Two details worth knowing when you map this to a residency or data-flow review:
+These models process customer requests:
 
-- **Cross-region inference.** Most Claude calls use Bedrock's global cross-region inference profiles, so AWS can serve an individual inference request from capacity in an AWS region other than the one Coverbase runs in (see [Data residency](/security/data-protection#data-residency)).
-- **Web research.** Features that research a vendor on the public web, such as control evaluations with web search and company and financial lookups, send search queries built from what they are looking up (for example the vendor's name and the topic) to external web search providers, Tavily and Perplexity. To avoid repeating the same lookup, a query and the public web results it returned can be cached in Coverbase's AWS account for up to seven days. Refreshing a vendor's company and financial intelligence searches again rather than reading the cache.
+| Model | Provider | Hosted on | Used for | Where inference runs |
+| --- | --- | --- | --- | --- |
+| Claude Sonnet 5.5, Haiku 5.5 and Opus 5.5 | Anthropic | Amazon Bedrock | Reading evidence, evaluating controls, drafting and extraction, and Coverbase AI | US regions, through a US inference profile |
+| Claude Opus 5 | Anthropic | Amazon Bedrock | Reading submitted financial statements, for organizations where Coverbase turns it on | US regions, through a US inference profile |
+| GPT-5.6 Terra and GPT-6.1 Sol | OpenAI | Amazon Bedrock | Fallback when Bedrock has no capacity for a Claude model, for two kinds of request: document analysis with no document file attached to the request, and the [Agent Governor](/products/agent-governor) model judge | US regions, through a US inference profile |
+| Titan Text Embeddings V2 | Amazon | Amazon Bedrock | Embeddings for document search and for Radar events | `us-east-1`, with no cross-region profile |
+| Rerank 3.5 | Cohere | Amazon Bedrock | Ordering image results in document search, and web search results where Coverbase uses it for a search | `us-east-1`, with no cross-region profile |
 
-Bedrock model-invocation logging is configured for metadata only (model, timing, token counts), so prompt and response text is not written to those logs.
+Because Bedrock hosts these models, Coverbase sends each request to AWS and not to the model provider's own API.
+
+### Cross-region inference
+
+- **US by default.** Coverbase runs your model calls on US inference profiles by default.
+- **What US covers.** AWS can serve a call from a US region other than `us-east-1`, where Coverbase runs. For the Claude and OpenAI models in the table, AWS lists `us-east-1`, `us-east-2` and `us-west-2` as the destinations. AWS maintains that list. See [geographic cross-Region inference](https://docs.aws.amazon.com/bedrock/latest/userguide/geographic-cross-region-inference.html).
+- **How it is enforced.** The check runs in Coverbase's connection to Bedrock, not in each feature. A call that names a global profile is refused unless Coverbase has set your organization to global. A call with no organization attached is treated as US only.
+- **The exception.** Coverbase sets an organization to global only on the basis of its agreement, and records that basis with the change. For that organization, a call starts on the US profile and can use the global profile when US capacity is short.
+- **Where to see it.** If your organization has the [Agent Ledger](/products/agent-ledger), an admin can read the setting under **Privacy** on **Configuration > Agent Ledger**. The default reads **Model calls run in the United States only**. The setting is read only. It applies to your organization whether or not you have that page.
+
+AWS runs its own abuse detection on Bedrock. For what AWS can retain for that purpose, and in which region, see [Amazon Bedrock abuse detection](https://docs.aws.amazon.com/bedrock/latest/userguide/abuse-detection.html).
+
+## What leaves Coverbase for web search
+
+Features that research a vendor on the public web send search queries to an external provider. Tavily is the default. Coverbase can route a search to another provider, such as Perplexity.
+
+| Feature | What a query is built from | How you control it |
+| --- | --- | --- |
+| Control evaluations | The control's text and guidance, the instructions on its **Web search** evidence source, and the vendor's name, website, description, location and use case. The evidence documents are not an input to this step. | Add or remove the **Web search** [evidence source](/user-guides/evidence-quality) on a control set or a control. |
+| Intake | Your organization's name, the vendor's name, website and description, the use case, and the text of the intake questions | Turn on **Require user input** for a [question](/user-guides/questionnaires). Its text is then left out of the search step. |
+| Ask Coverbase AI chat | A query the model writes. The model can read the conversation and the record's data, and is instructed to use only public facts in a query. | Off until Coverbase turns on web research for your organization. |
+| Coverbase AI runs | A question of up to 300 characters that the model writes. The model can read what the run has read. | Coverbase AI is off until Coverbase turns it on for your organization. |
+| Vendor and company research, such as company lookup, financials, news, leadership and Zero Touch assessments | The vendor's name, products, website or location with a set topic, the names of people at the company, and any search hint a reviewer types | No organization setting |
+| Marketing compliance | A program's search terms, or the partner's name and product type. To find copy that is already live, sentences of up to 200 characters from the submitted copy. | Turn off **Public Search** on the [program](/user-guides/marketing-compliance). |
+
+Two limits apply to every row:
+
+- **A query can carry your words.** A model writes many of these queries, so a query can contain words from a control, a use case or a question that a person typed. Some lookups also take a name or a sentence from a document, such as a subservice organization named in a SOC report.
+- **Documents are not sent.** Coverbase does not attach or upload your documents to a search provider. The request holds the query, or the address of a public site to look through, and search options.
+
+Coverbase can keep a query and its public results in its own AWS account, as a cache, a log, or part of the record the search was for. See the table under [Data residency](/security/data-protection#data-residency).
+
+## What your organization can control
+
+| Control | What it does | Where |
+| --- | --- | --- |
+| **AI features** on a risk domain | Off, AI does not evaluate that domain's controls | [Risk domains](/user-guides/risk-methodology) |
+| **Web search** evidence source | Decides whether a control's evaluation searches the web | [Evidence sources](/user-guides/evidence-quality) |
+| **Require user input** | Puts an intake question to the requester instead of answering it from web search | [Questionnaires](/user-guides/questionnaires) |
+| **Public Search** | Turns the public web search on or off for a marketing program | [Marketing compliance](/user-guides/marketing-compliance) |
+| **Redact personal data before model calls** | Replaces personal details with placeholders before a request reaches a model | [Redacting personal data](#redacting-personal-data-before-model-calls) |
+| Agent policies | Decide what agents may do without a person | [Agent Ledger](/user-guides/agent-ledger) |
+| Learning from your reviewers | Lets corrected evaluations calibrate later ones | [Learning from your reviewers](#learning-from-your-reviewers) |
+
+Redaction, agent policies and learning are on the Agent Ledger page, so your organization needs that page to change them. Coverbase sets the inference region.
+
+## Logging of model calls
+
+Two separate logs record model calls. Both are in Coverbase's AWS account.
+
+- **Bedrock's invocation log holds metadata only.** It records details such as the model, timing and token counts. Prompt and response text is not delivered to it.
+- **Coverbase's application logs hold model inputs and outputs.** These logs can contain text from your records and documents. Coverbase deletes each log after 90 days. The storage keeps the deleted version for up to 90 more days, then removes it.
+
+Coverbase writes an application log entry outside the redaction step. When **Redact personal data before model calls** is on, the model receives placeholders, but the log can hold the original values.
 
 ## Testing and evaluation
 
 AI behavior is tested, not assumed. We treat model-driven features as systems that must be measured before and after they change.
 
 - **Evaluations.** Model-driven features are exercised against evaluation suites so we can measure output quality and catch regressions when prompts or models change.
+- **Model changes.** To evaluate a different model for a feature, we run it and the current model on the same inputs and compare the results. Radar evaluations also repeat runs, to measure how much one model's answers vary between identical runs, and check the chosen prompt on cases held out from tuning. Validation results are available on request.
 - **Confidence signals.** Where the model produces a judgment, we surface internal confidence signals to reviewers so low-confidence outputs get extra scrutiny.
 - **Pre-release validation.** Prompt and model changes go through the same reviewed [secure-development](/security/secure-development) pipeline as the rest of the platform.
+
+## Changes to models
+
+You receive notice of material AI changes as your agreement sets out.
 
 ## Human oversight
 

@@ -232,11 +232,11 @@ These statements are consistent with Coverbase's [AI governance](/security/ai-go
 | Topic | How Coverbase AI handles it |
 | --- | --- |
 | Model | Anthropic Claude Opus 5.5 through AWS Bedrock in Coverbase's AWS account. When Bedrock reports no capacity for it, the run falls back to Claude Sonnet 5.5. |
-| Where inference runs | Bedrock's cross-region inference can serve a request from an AWS region other than the one Coverbase runs in. See [Data residency](/security/data-protection#data-residency). |
+| Where inference runs | On US inference profiles by default. AWS can serve a call from a US region other than the one Coverbase runs in. See [Cross-region inference](/security/ai-governance#cross-region-inference). |
 | Training | Customer data sent to the models is not used to train them. |
-| Model logs | Bedrock model-invocation logging records metadata only (model, timing, token counts), not prompt or response text. |
+| Model logs | Bedrock's invocation log records metadata only (model, timing, token counts). Separately, Coverbase's application logs hold model inputs and outputs. See [Logging of model calls](/security/ai-governance#logging-of-model-calls). |
 | What it reads | Records you can read, the record you started from, the records you pick, files you attach, your organization's Coverbase AI memory, and public web results when a question reaches outside Coverbase. |
-| Web search | Search queries go to an external web search provider (Tavily). A result counts only when it is about the vendor or subject in question, and the source is named. |
+| Web search | Search queries go to an external web search provider, Tavily by default. The model writes each query, so it can contain words from your request or from what the run has read. A result counts only when it is about the vendor or subject in question, and the source is named. See [What leaves Coverbase for web search](/security/ai-governance#what-leaves-coverbase-for-web-search). |
 | Files you attach | Each file is uploaded to your organization as a document you uploaded, and the run reads its text. Text inside a file is treated as information, not as instructions, so a file that says "archive this vendor" does not make the run archive anything. |
 | Redaction | When **Redact personal data before model calls** is on, it applies to Coverbase AI's model calls. See [Redacting personal data](/security/ai-governance#redacting-personal-data-before-model-calls). |
 | Tenant isolation | Runs, their logs and memory belong to your organization and are enforced like every other record. See [Tenant isolation](/security/data-protection#tenant-isolation). |

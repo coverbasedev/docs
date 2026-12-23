@@ -103,7 +103,20 @@ Organizations can lock down where API access is allowed to originate from.
 
 ## Data residency
 
-The multi-tenant Coverbase production environment runs on AWS in the **United States** (`us-east-1`), across multiple availability zones. Customer data, backups and search indexes stay within that region. AI model inference is processed through AWS Bedrock's cross-region inference, which can serve a request from another AWS region; see [AI governance](/security/ai-governance#model-selection-and-hosting).
+The multi-tenant Coverbase production environment runs on AWS in the **United States** (`us-east-1`), across multiple availability zones. Three questions have different answers:
+
+- **Where data is stored.** Coverbase stores your records, documents, search indexes, backups and model logs in `us-east-1`.
+- **Where inference runs.** Coverbase runs your model calls on US inference profiles by default. AWS can serve a call from another US region, and a call that names a global profile is refused unless Coverbase has set your organization to global on the basis of its agreement. See [Cross-region inference](/security/ai-governance#cross-region-inference).
+- **What reaches web search providers.** Features that research the public web send search queries to an external provider. See [What leaves Coverbase for web search](/security/ai-governance#what-leaves-coverbase-for-web-search).
+
+| Data | Location | Retention in Coverbase |
+| --- | --- | --- |
+| Records and documents | `us-east-1` | See [Retention and deletion](#retention-and-deletion) |
+| Search indexes | `us-east-1` | See [Retention and deletion](#retention-and-deletion) |
+| Database backups | `us-east-1` | Automated backups for 7 days, and daily recovery points for 14 days |
+| Model inference | US regions by default | See model input and output logs |
+| Web search queries | Sent to the search provider. Coverbase's copies are in `us-east-1`. | Cached and logged copies are deleted within 90 days, and the storage keeps a deleted version for up to 90 more days. A query saved with a record, such as an intake request, follows [Retention and deletion](#retention-and-deletion). |
+| Model input and output logs | `us-east-1` | Deleted after 90 days. The storage keeps a deleted version for up to 90 more days. |
 
 The entire platform is defined as infrastructure-as-code and parameterized by region, so a deployment in another AWS region, including the EU, is a configuration of the same stack rather than a rebuild. Programs with a specific residency obligation should raise it during evaluation: contact [security@coverbase.ai](mailto:security@coverbase.ai) and we will tell you what is available on what timeline rather than leaving it open.
 
